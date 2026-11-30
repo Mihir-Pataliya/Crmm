@@ -1,0 +1,21 @@
+# OpenWA — self-hosted WhatsApp gateway for GrowthCRM (https://docs.open-wa.org)
+#
+# One container. ALL state lives in ./data (bind-mounted to /app/data):
+# the SQLite database, every rep's paired WhatsApp session, media, and the
+# generated API key. Pairings survive restarts and image upgrades as long as
+# this folder survives — back it up like you would a database.
+services:
+  openwa-api:
+    image: rmyndharis/openwa:latest
+    container_name: openwa-api
+    restart: unless-stopped
+    stop_grace_period: 75s
+    ports:
+      - "2785:2785"
+    volumes:
+      - ./data:/app/data
+    environment:
+      TZ: Australia/Sydney
+      # Engine defaults are fine to start. Switch only if you need to:
+      # ENGINE_TYPE: baileys         # browser-free, light, many sessions
+      # ENGINE_TYPE: whatsapp-web.js # Chromium-based, heavier per session

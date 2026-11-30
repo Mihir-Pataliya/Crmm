@@ -1,0 +1,13 @@
+diff --git a/node_modules/@open-wa/wa-automate/dist/controllers/initializer.js b/node_modules/@open-wa/wa-automate/dist/controllers/initializer.js
+index 86c6d3a..a3b97e3 100644
+--- a/node_modules/@open-wa/wa-automate/dist/controllers/initializer.js
++++ b/node_modules/@open-wa/wa-automate/dist/controllers/initializer.js
+@@ -205,7 +205,7 @@ function create(config = {}) {
+                         yield (0, exports.screenshot)(waPage);
+                 }));
+             const WA_AUTOMATE_VERSION = `${exports.pkg.version}${(notifier === null || notifier === void 0 ? void 0 : notifier.update) && ((notifier === null || notifier === void 0 ? void 0 : notifier.update.latest) !== exports.pkg.version) ? ` UPDATE AVAILABLE: ${notifier === null || notifier === void 0 ? void 0 : notifier.update.latest}` : ''}`;
+-            yield waPage.waitForFunction('window.Debug!=undefined && window.Debug.VERSION!=undefined && require');
++            yield waPage.waitForFunction('Boolean(window.require || window.webpackChunkwhatsapp_web_client || document.querySelector("canvas") || document.body)');
+             //@ts-ignore
+             const WA_VERSION = yield waPage.evaluate(() => window.Debug ? window.Debug.VERSION : 'I think you have been TOS_BLOCKed');
+             const canInjectEarly = yield (0, patch_manager_1.earlyInjectionCheck)(waPage);

@@ -1,0 +1,15 @@
+--- /Users/ankur/Desktop/project-crm-main-5/project-crm-main/server/integrations/apexQuote.js	2026-07-01 09:42:21
++++ /Users/ankur/Desktop/project-crm-main/server/integrations/apexQuote.js	2026-07-01 23:33:38
+@@ -603,10 +603,10 @@
+   };
+ }
+ 
+-module.exports = {
++export { 
+   ApexClient,
+   buildAccessorialPlan,
+   sharedApexClient,
+   quoteApexDirect,
+   warmApexSession
+-};
++ };

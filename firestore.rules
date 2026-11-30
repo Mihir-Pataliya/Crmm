@@ -1,0 +1,238 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    function getRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isElevated() {
+      return isAuth() && (
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         (getRole() == 'admin' || getRole() == 'it_admin')) ||
+        request.auth.token.email in ['admin@humefreight.com.au', 'vishwakarmaankur128@gmail.com']
+      );
+    }
+
+    function isTeamMember(targetUserId) {
+      return request.auth.uid == targetUserId || 
+             (exists(/databases/$(database)/documents/users/$(targetUserId)) &&
+              get(/databases/$(database)/documents/users/$(targetUserId)).data.teamLeadId == request.auth.uid);
+    }
+
+    function isEmployeeTask(task) {
+      return task.get('taskType', '') == 'employee';
+    }
+
+    function canAccessRecord(record) {
+      return isElevated() || isTeamMember(record.userId);
+    }
+    
+    function canAccessMessage(record) {
+      return isElevated() || 
+             record.sender_id == request.auth.uid || 
+             record.receiver_id == request.auth.uid || 
+             record.receiver_id == 'group_all';
+    }
+
+    // ─── Users / Team Members ───────────────────────────────────────
+    match /users/{userId} {
+      allow read:   if isAuth();
+      allow create: if isAuth() && (
+        isElevated() || 
+        (request.auth.uid == userId && (
+          request.auth.token.email in ['admin@humefreight.com.au', 'vishwakarmaankur128@gmail.com'] ||
+          (!('role' in request.resource.data) || !request.resource.data.role.matches('^(admin|it_admin)$'))
+        ))
+      );
+      allow update: if isAuth() && (
+        isElevated() || 
+        (request.auth.uid == userId && 
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'teamLeadId', 'assignedNumber', 'email', 'permissions']) &&
+         (!('role' in request.resource.data) || request.resource.data.role == resource.data.role))
+      );
+      allow delete: if isElevated();
+    }
+
+    // ─── Core Data - Team CRUD, deletes restricted (2026-10-20) ─────────
+    // Create/read/update stays any-auth (internal team tool), but DELETE is
+    // elevated-only: previously any signed-in user could permanently wipe
+    // contacts/companies/deals/etc. Tasks are the one exception — a rep may
+    // delete their OWN follow-ups (owner delete), everyone else elevated.
+    match /contacts/{docId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+    match /cold_calling_leads/{docId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+    match /companies/{docId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+    match /deals/{docId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+    match /activities/{docId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+    match /tasks/{docId} {
+      allow read: if isAuth() && (
+        isElevated() ||
+        !isEmployeeTask(resource.data) ||
+        resource.data.assignedToId == request.auth.uid
+      );
+      allow create: if isAuth() && !isEmployeeTask(request.resource.data);
+      allow update: if isAuth() &&
+        !isEmployeeTask(resource.data) &&
+        !isEmployeeTask(request.resource.data);
+      allow delete: if isAuth() &&
+        !isEmployeeTask(resource.data) &&
+        (isElevated() || resource.data.userId == request.auth.uid);
+    }
+    match /tasks/{taskId}/comments/{commentId} {
+      allow read: if isAuth() &&
+        get(/databases/$(database)/documents/tasks/$(taskId)).data.get('taskType', '') == 'employee' &&
+        (
+          isElevated() ||
+          get(/databases/$(database)/documents/tasks/$(taskId)).data.assignedToId == request.auth.uid
+        );
+      allow write: if false;
+    }
+    match /team_handovers/{handoverId} {
+      allow read: if isAuth() &&
+        (resource.data.senderId == request.auth.uid || resource.data.recipientId == request.auth.uid);
+      allow create: if isAuth() &&
+        request.resource.data.senderId == request.auth.uid &&
+        request.resource.data.recipientId != request.auth.uid &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() > 0 &&
+        request.resource.data.description.size() <= 2000 &&
+        request.resource.data.status == 'New';
+      allow update: if isAuth() &&
+        resource.data.recipientId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'completedAt']) &&
+        request.resource.data.status in ['New', 'In Progress', 'Completed'];
+      allow delete: if false;
+    }
+    match /quick_notes/{noteId} {
+      allow read: if isAuth() && resource.data.userId == request.auth.uid;
+      allow create: if isAuth() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() > 0 &&
+        request.resource.data.title.size() <= 200 &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() <= 10000 &&
+        request.resource.data.pinned is bool;
+      allow update: if isAuth() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'pinned', 'updatedAt']) &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() > 0 &&
+        request.resource.data.title.size() <= 200 &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() <= 10000 &&
+        request.resource.data.pinned is bool;
+      allow delete: if isAuth() && resource.data.userId == request.auth.uid;
+    }
+    match /meetings/{docId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+    match /call_logs/{docId} { 
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+    
+    // ─── Messages & WebRTC - RLS Protected ─────────────────
+    match /messages/{docId} { 
+      allow read, update, delete: if isAuth() && canAccessRecord(resource.data);
+      allow create: if isAuth() && canAccessRecord(request.resource.data);
+    }
+    match /team_messages/{docId} { 
+      allow read, update, delete: if isAuth() && canAccessMessage(resource.data);
+      allow create: if isAuth() && canAccessMessage(request.resource.data);
+    }
+    match /freight_jobs/{docId} {
+      // Team can create/read/edit jobs; deletes are elevated-only (2026-10-20)
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+    match /quotes/{docId} {
+      // Team can create/read/edit quotes; deletes are elevated-only (2026-10-20)
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+    match /live_quote_searches/{searchId} {
+      allow read: if isAuth() && resource.data.userId == request.auth.uid;
+      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuth() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuth() && resource.data.userId == request.auth.uid;
+    }
+    match /webrtc_calls/{docId} { 
+      allow read, write: if isAuth();
+    }
+    match /active_meetings/{docId} {
+      allow read, write: if isAuth();
+    }
+    match /presence/{userId} { 
+      allow read: if isAuth(); 
+      allow write: if request.auth.uid == userId; 
+    }
+    match /notifications/{docId} { 
+      allow read, update, delete: if isAuth() && resource.data.userId == request.auth.uid; 
+      allow create: if isAuth(); 
+    }
+    
+    // ─── Admin/Leadership & Team Data ──────────────────────────────
+    match /escalations/{docId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+    match /activity_log/{docId} {
+      // APPEND-ONLY audit trail (2026-10-20): anyone signed in may read and
+      // append entries, but NO ONE can edit or delete history — not even
+      // admins. Previously any user could rewrite/wipe the audit trail.
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update, delete: if false;
+    }
+    match /candidates/{docId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+    // ─── Agents (Sales Reps) ────────────────────────────────────────
+    match /agents/{agentId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isElevated();
+    }
+
+    match /profit_ledger/{docId} { 
+      allow read: if isAuth();
+      allow create, update: if isAuth() && (isElevated() || getRole() in ['team_lead', 'sales_rep']);
+      allow delete: if isElevated();
+    }
+
+    // ─── Settings ──────────────────────────────────────────────────
+    match /settings/public_integrations {
+      allow read:   if isAuth();
+      allow write:  if isElevated();
+    }
+    
+    match /settings/{docId} {
+      allow read:   if isElevated();
+      allow write:  if isElevated();
+    }
+  }
+}

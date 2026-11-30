@@ -1,0 +1,47 @@
+--- /Users/ankur/Desktop/project-crm-main-5/project-crm-main/server/freightQuoting.js	2026-07-01 09:42:21
++++ /Users/ankur/Desktop/project-crm-main/server/freightQuoting.js	2026-07-01 23:35:51
+@@ -1,16 +1,16 @@
+-const express = require('express');
+-const fs = require('fs');
+-const path = require('path');
++import express from 'express';
++import fs from 'fs';
++import path from 'path';
+ 
+ const router = express.Router();
+-const { quoteApexDirect, warmApexSession } = require('./integrations/apexQuote');
+-const { quoteTfmDirect, warmTfmSession } = require('./integrations/ezysendQuote');
+-const { quoteOneWorldDirect: quoteOneWorldApiDirect } = require('./integrations/oneWorldQuote');
+-const { quoteDxtDirect: quoteDxtFromIntegration } = require('./integrations/dxtQuote');
+-const { quoteHunterDirect } = require('./integrations/hunterQuote');
+-const { quoteCrlDirect } = require('./integrations/crlQuote');
+-const { quoteLocalfreightDirect, sharedLocalfreightPortalClient } = require('./integrations/localfreightQuote');
+-const { quoteNorthlineDirect, warmNorthlineSession } = require('./integrations/northlineQuote');
++import {  quoteApexDirect, warmApexSession  } from './integrations/apexQuote.js';
++import {  quoteTfmDirect, warmTfmSession  } from './integrations/ezysendQuote.js';
++import {  quoteOneWorldDirect as quoteOneWorldApiDirect  } from './integrations/oneWorldQuote.js';
++import {  quoteDxtDirect as quoteDxtFromIntegration  } from './integrations/dxtQuote.js';
++import {  quoteHunterDirect  } from './integrations/hunterQuote.js';
++import {  quoteCrlDirect  } from './integrations/crlQuote.js';
++import {  quoteLocalfreightDirect, sharedLocalfreightPortalClient  } from './integrations/localfreightQuote.js';
++import {  quoteNorthlineDirect, warmNorthlineSession  } from './integrations/northlineQuote.js';
+ 
+ const DEFAULT_PORTAL_SERVER = 'http://127.0.0.1:5050';
+ const PORTAL_SERVER_URL = (process.env.OWC_PORTAL_SERVER_URL || DEFAULT_PORTAL_SERVER).replace(/\/$/, '');
+@@ -125,7 +125,9 @@
+   }, SESSION_WARM_INTERVAL_MS);
+ }
+ 
+-ensureCarrierWarmupLoop();
++// Disable background warmup loop on Vercel because serverless functions
++// cannot have infinite background tasks (causes FUNCTION_INVOCATION_FAILED).
++// ensureCarrierWarmupLoop();
+ 
+ function cleanNumber(value, fallback = 0) {
+   if (value === null || value === undefined || value === '') return fallback;
+@@ -1115,4 +1117,4 @@
+   }
+ });
+ 
+-module.exports = router;
++export default router;

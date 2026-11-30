@@ -1,0 +1,60 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+node_modules
+dist
+dist-ssr
+*.local
+server/.env
+server/firebase-service-account.json
+server/node_modules
+scratch/
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+# Sensitive data and caches
+auth_users.json
+twilio_call_logs.json
+twilio_sms_logs.json
+src/historical_profit.json
+server/telephony-uid-cache.json
+server/contacts-cache.json
+server/data/*
+# NOTE (2026-10-20): the old ! negations that force-included the files below
+# were removed on purpose — server/data holds real customer PII (call-log
+# CSV, contacts, messages, recordings) and must NEVER be committed.
+*.log
+.vercel
+server/test_*.js
+.env
+server/.env
+.env*
+server/.wwebjs_auth
+
+# managed by open-wa
+**.data.json
+**.node-persist**
+**_IGNORE_**
+_test_wwebjs/
+# end managed by open-wa
+
+# Mobile Native Build Caches (Keep project structure, ignore build artifacts)
+android/.gradle
+android/build
+android/app/build
+android/app/.cxx
+ios/App/Pods
+ios/App/build
+ios/App/DerivedData

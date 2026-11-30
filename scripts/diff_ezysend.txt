@@ -1,0 +1,23 @@
+--- /Users/ankur/Desktop/project-crm-main-5/project-crm-main/server/integrations/ezysendQuote.js	2026-07-01 09:42:21
++++ /Users/ankur/Desktop/project-crm-main/server/integrations/ezysendQuote.js	2026-07-01 23:33:38
+@@ -1,4 +1,4 @@
+-const https = require('https');
++import https from 'https';
+ 
+ const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
+ const COMMON_HEADERS = {
+@@ -732,7 +732,7 @@
+   return { ok: true };
+ }
+ 
+-module.exports = {
++export { 
+   quoteTfmDirect,
+   warmTfmSession,
+   calculateEzySendPrice,
+@@ -741,4 +741,4 @@
+   buildSurchargeFlags,
+   buildTfmRequest,
+   parseRates
+-};
++ };

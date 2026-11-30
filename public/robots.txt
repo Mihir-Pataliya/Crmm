@@ -1,0 +1,9 @@
+# Robots.txt for UweGrow Freight Platform
+User-agent: *
+Allow: /
+Allow: /login
+Disallow: /api/
+Disallow: /_next/
+Disallow: /admin/
+
+Sitemap: https://www.uwegrow.com.au/sitemap.xml

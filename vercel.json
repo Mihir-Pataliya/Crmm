@@ -1,0 +1,18 @@
+{
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 60,
+      "includeFiles": "server/data/**"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/twilio/cron-sync",
+      "schedule": "0 1 * * *"
+    }
+  ],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

@@ -1,0 +1,7 @@
+node_modules
+scratch
+temp_fresh_zip
+temp_zip_prices
+.git
+.env.local
+.env.vercel
