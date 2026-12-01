@@ -114,5 +114,11 @@ describe('Team Handover persistence', () => {
       { id: 'handover-1', collection: 'team_handovers' },
       expect.objectContaining({ status: 'Completed', completedAt: expect.any(String) })
     );
+
+    await updateTeamHandoverStatus('handover-1', 'Cancelled');
+    expect(mocks.updateDoc).toHaveBeenLastCalledWith(
+      { id: 'handover-1', collection: 'team_handovers' },
+      expect.objectContaining({ status: 'Cancelled', completedAt: '' })
+    );
   });
 });

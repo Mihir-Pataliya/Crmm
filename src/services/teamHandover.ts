@@ -7,7 +7,7 @@ import {
   writeBatch
 } from '../lib/firebase';
 
-export type HandoverStatus = 'New' | 'In Progress' | 'Completed';
+export type HandoverStatus = 'New' | 'In Progress' | 'Completed' | 'Cancelled';
 
 export interface TeamHandover {
   id: string;
@@ -84,7 +84,7 @@ export async function updateTeamHandoverStatus(
   status: HandoverStatus
 ): Promise<void> {
   if (!handoverId) throw new Error('A handover record is required.');
-  if (!['New', 'In Progress', 'Completed'].includes(status)) {
+  if (!['New', 'In Progress', 'Completed', 'Cancelled'].includes(status)) {
     throw new Error('Choose a valid handover status.');
   }
   const now = new Date().toISOString();

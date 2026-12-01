@@ -121,7 +121,7 @@ service cloud.firestore {
           (
             resource.data.recipientId == request.auth.uid &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'completedAt']) &&
-            request.resource.data.status in ['New', 'In Progress', 'Completed']
+            request.resource.data.status in ['New', 'In Progress', 'Completed', 'Cancelled']
           ) ||
           (
             resource.data.senderId == request.auth.uid &&

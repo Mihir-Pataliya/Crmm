@@ -7,7 +7,6 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { collection, db, limit, onSnapshot, query, where } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
-import { CANONICAL_TEAM_MEMBERS, useRole } from '../contexts/RoleContext';
 import { TEAM_CONFIG } from '../config/teamConfig';
 import { toast } from '../lib/toast';
 import {
@@ -28,11 +27,12 @@ interface Employee {
 
 type HandoverTab = 'received' | 'sent';
 
-const STATUS_OPTIONS: HandoverStatus[] = ['New', 'In Progress', 'Completed'];
+const STATUS_OPTIONS: HandoverStatus[] = ['New', 'In Progress', 'Completed', 'Cancelled'];
 const STATUS_STYLE: Record<HandoverStatus, string> = {
   New: 'bg-blue-50 text-blue-700 ring-blue-200',
   'In Progress': 'bg-amber-50 text-amber-800 ring-amber-200',
-  Completed: 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+  Completed: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  Cancelled: 'bg-rose-50 text-rose-700 ring-rose-200'
 };
 
 function employeeName(data: Record<string, unknown>, email: string): string {
@@ -66,7 +66,6 @@ function formatDate(value: string): string {
 
 export default function TeamHandover() {
   const { user } = useAuth();
-  const { teamMembers } = useRole();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab: HandoverTab = searchParams.get('tab') === 'sent' ? 'sent' : 'received';
   const [firestoreEmployees, setFirestoreEmployees] = useState<Employee[]>([]);
@@ -109,7 +108,7 @@ export default function TeamHandover() {
       },
       (error) => {
         console.error('[Team Handover] Failed to load employees:', error);
-        setEmployeeError('Could not sync live directory; showing team roster.');
+        setEmployeeError('Could not sync the employee directory. Try again before transferring work.');
         setLoadingEmployees(false);
       }
     );
@@ -120,49 +119,19 @@ export default function TeamHandover() {
   const currentEmail = (user?.email || '').trim().toLowerCase();
 
   const employees = useMemo(() => {
-    const byKey = new Map<string, Employee>();
-    const addEmployee = (emp: Employee) => {
-      const key = emp.email ? emp.email.toLowerCase() : emp.id;
-      byKey.set(key, emp);
-    };
-
-    for (const member of CANONICAL_TEAM_MEMBERS) {
-      addEmployee({
-        id: member.uid,
-        name: member.name || member.email.split('@')[0] || 'Employee',
-        email: member.email || '',
-        role: member.role || '',
-        status: normalizeStatus(member.status)
-      });
-    }
-
-    for (const member of teamMembers || []) {
-      addEmployee({
-        id: member.uid,
-        name: employeeName(member as unknown as Record<string, unknown>, member.email || ''),
-        email: member.email || '',
-        role: member.role || '',
-        status: normalizeStatus(member.status)
-      });
-    }
-
-    for (const member of firestoreEmployees) {
-      addEmployee(member);
-    }
-
-    return Array.from(byKey.values())
+    return firestoreEmployees
       .filter((employee) => {
         if (currentUid && employee.id === currentUid) return false;
         if (currentEmail && employee.email.toLowerCase() === currentEmail) return false;
         return isActiveEmployeeStatus(employee.status);
       })
       .sort((left, right) => left.name.localeCompare(right.name));
-  }, [firestoreEmployees, teamMembers, currentUid, currentEmail]);
+  }, [firestoreEmployees, currentUid, currentEmail]);
 
   useEffect(() => {
     if (!user?.uid) return;
     const unsubscribe = onSnapshot(
-      query(collection(db, 'team_handovers'), where('recipientId', '==', user.uid), limit(200)),
+      query(collection(db, 'team_handovers'), where('recipientId', '==', user.uid)),
       (snapshot) => {
         setReceived(snapshot.docs.map((document) => ({
           id: document.id,
@@ -183,7 +152,7 @@ export default function TeamHandover() {
   useEffect(() => {
     if (!user?.uid) return;
     const unsubscribe = onSnapshot(
-      query(collection(db, 'team_handovers'), where('senderId', '==', user.uid), limit(200)),
+      query(collection(db, 'team_handovers'), where('senderId', '==', user.uid)),
       (snapshot) => {
         setSent(snapshot.docs.map((document) => ({
           id: document.id,
@@ -205,7 +174,7 @@ export default function TeamHandover() {
   const activeItems = activeTab === 'received' ? received : sent;
   const loading = activeTab === 'received' ? loadingReceived : loadingSent;
   const counts = useMemo(() => ({
-    received: received.filter((item) => item.status !== 'Completed').length,
+    received: received.filter((item) => item.status !== 'Completed' && item.status !== 'Cancelled').length,
     sent: sent.length
   }), [received, sent]);
 
