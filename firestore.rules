@@ -117,10 +117,21 @@ service cloud.firestore {
         request.resource.data.description.size() <= 2000 &&
         request.resource.data.status == 'New';
       allow update: if isAuth() &&
-        resource.data.recipientId == request.auth.uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'completedAt']) &&
-        request.resource.data.status in ['New', 'In Progress', 'Completed'];
-      allow delete: if false;
+        (
+          (
+            resource.data.recipientId == request.auth.uid &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'completedAt']) &&
+            request.resource.data.status in ['New', 'In Progress', 'Completed']
+          ) ||
+          (
+            resource.data.senderId == request.auth.uid &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['description', 'updatedAt']) &&
+            request.resource.data.description is string &&
+            request.resource.data.description.size() > 0 &&
+            request.resource.data.description.size() <= 2000
+          )
+        );
+      allow delete: if isAuth() && resource.data.senderId == request.auth.uid;
     }
     match /quick_notes/{noteId} {
       allow read: if isAuth() && resource.data.userId == request.auth.uid;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock3, LoaderCircle,
-  MessageSquareText, Send, Users, Workflow
+  MessageSquareText, Pencil, Send, Trash2, Users, Workflow, X
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { collection, db, limit, onSnapshot, query, where } from '../lib/firebase';
@@ -12,6 +12,8 @@ import { TEAM_CONFIG } from '../config/teamConfig';
 import { toast } from '../lib/toast';
 import {
   createTeamHandover,
+  deleteTeamHandover,
+  updateTeamHandoverDescription,
   updateTeamHandoverStatus
 } from '../services/teamHandover';
 import type { HandoverStatus, TeamHandover } from '../services/teamHandover';
@@ -77,6 +79,10 @@ export default function TeamHandover() {
   const [loadingSent, setLoadingSent] = useState(true);
   const [transferring, setTransferring] = useState(false);
   const [updatingId, setUpdatingId] = useState('');
+  const [editingHandover, setEditingHandover] = useState<TeamHandover | null>(null);
+  const [editDescription, setEditDescription] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingId, setDeletingId] = useState('');
   const [employeeError, setEmployeeError] = useState('');
   const [handoverError, setHandoverError] = useState('');
   const highlightedId = searchParams.get('workId') || '';
@@ -256,6 +262,41 @@ export default function TeamHandover() {
     }
   }
 
+  function openEdit(item: TeamHandover) {
+    setEditingHandover(item);
+    setEditDescription(item.description);
+  }
+
+  async function handleEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingHandover) return;
+    setSavingEdit(true);
+    try {
+      await updateTeamHandoverDescription(editingHandover.id, editDescription);
+      setEditingHandover(null);
+      toast.success('Handover updated.');
+    } catch (error) {
+      console.error('[Team Handover] Failed to update handover:', error);
+      toast.error(error instanceof Error ? error.message : 'Could not update handover. Please try again.');
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handleDelete(item: TeamHandover) {
+    if (!window.confirm('Delete this handover? This action cannot be undone.')) return;
+    setDeletingId(item.id);
+    try {
+      await deleteTeamHandover(item.id);
+      toast.success('Handover deleted.');
+    } catch (error) {
+      console.error('[Team Handover] Failed to delete handover:', error);
+      toast.error(error instanceof Error ? error.message : 'Could not delete handover. Please try again.');
+    } finally {
+      setDeletingId('');
+    }
+  }
+
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 p-4 pb-10 sm:p-6 lg:p-8">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -284,15 +325,15 @@ export default function TeamHandover() {
             </div>
           </div>
         </div>
-        <form onSubmit={handleTransfer} className="grid gap-4 p-5 sm:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)_auto] sm:items-end sm:px-6">
-          <label className="block text-sm font-bold text-slate-700">
+        <form onSubmit={handleTransfer} className="grid gap-3 p-4 sm:grid-cols-[minmax(200px,0.8fr)_minmax(0,2fr)_auto] sm:items-start sm:gap-4 sm:px-6 sm:py-5">
+          <label className="block text-xs font-bold text-slate-600">
             Assign to <span className="text-rose-500">*</span>
             <select
               value={selectedEmployeeId}
               onChange={(event) => setSelectedEmployeeId(event.target.value)}
               disabled={employees.length === 0}
               required
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm font-medium outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50"
+              className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50"
             >
               <option value="">
                 {Boolean(user?.uid) && loadingEmployees && employees.length === 0
@@ -310,24 +351,23 @@ export default function TeamHandover() {
             {selectedEmployee && <span className="mt-1 block text-xs font-normal text-slate-500">{selectedEmployee.role.replace(/_/g, ' ')}</span>}
           </label>
 
-          <label className="block text-sm font-bold text-slate-700">
+          <label className="block text-xs font-bold text-slate-600">
             Work description <span className="text-rose-500">*</span>
-            <textarea
+            <input
+              type="text"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               required
               maxLength={2000}
-              rows={2}
-              placeholder="Describe the task, context, and expected outcome…"
-              className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 px-3 py-3 text-sm font-medium outline-none transition placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              placeholder="What needs to be done? Add task details..."
+              className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-medium text-slate-800 outline-none transition placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             />
-            <span className="mt-1 block text-right text-xs font-normal text-slate-400">{description.length}/2000</span>
           </label>
 
           <button
             type="submit"
             disabled={transferring || employees.length === 0 || !description.trim()}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-black text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-black text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:mt-[1.625rem]"
           >
             {transferring ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={16} />}
             Transfer Work
@@ -410,13 +450,94 @@ export default function TeamHandover() {
                     {updatingId === item.id && <LoaderCircle size={15} className="animate-spin text-indigo-600" />}
                   </label>
                 ) : (
-                  <StatusBadge status={item.status} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge status={item.status} />
+                    <button
+                      type="button"
+                      aria-label={`Edit handover to ${item.recipientName}`}
+                      onClick={() => openEdit(item)}
+                      disabled={deletingId === item.id}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      <Pencil size={13} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete handover to ${item.recipientName}`}
+                      onClick={() => void handleDelete(item)}
+                      disabled={deletingId === item.id}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      {deletingId === item.id ? <LoaderCircle size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                      Delete
+                    </button>
+                  </div>
                 )}
               </div>
             </article>
           ))}
         </div>
       </section>
+
+      {editingHandover && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-handover-title"
+            className="my-auto w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h2 id="edit-handover-title" className="text-lg font-black text-slate-900">Edit handover</h2>
+                <p className="mt-1 text-sm text-slate-500">Assigned to {editingHandover.recipientName}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close edit handover"
+                onClick={() => setEditingHandover(null)}
+                disabled={savingEdit}
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleEdit} className="space-y-4">
+              <label className="block text-sm font-bold text-slate-700">
+                Work description <span className="text-rose-500">*</span>
+                <textarea
+                  autoFocus
+                  value={editDescription}
+                  onChange={(event) => setEditDescription(event.target.value)}
+                  required
+                  maxLength={2000}
+                  rows={5}
+                  className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 px-3 py-3 text-sm font-medium outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                />
+                <span className="mt-1 block text-right text-xs font-normal text-slate-400">{editDescription.length}/2000</span>
+              </label>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => setEditingHandover(null)}
+                  disabled={savingEdit}
+                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit || !editDescription.trim()}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {savingEdit && <LoaderCircle size={15} className="animate-spin" />}
+                  Save changes
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

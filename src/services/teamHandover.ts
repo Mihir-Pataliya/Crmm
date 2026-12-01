@@ -1,6 +1,7 @@
 import {
   collection,
   db,
+  deleteDoc,
   doc,
   updateDoc,
   writeBatch
@@ -92,4 +93,24 @@ export async function updateTeamHandoverStatus(
     updatedAt: now,
     completedAt: status === 'Completed' ? now : ''
   });
+}
+
+export async function updateTeamHandoverDescription(
+  handoverId: string,
+  description: string
+): Promise<void> {
+  const trimmedDescription = description.trim();
+  if (!handoverId) throw new Error('A handover record is required.');
+  if (!trimmedDescription) throw new Error('Enter a work description before saving.');
+  if (trimmedDescription.length > 2000) throw new Error('Work descriptions must be 2000 characters or fewer.');
+
+  await updateDoc(doc(db, 'team_handovers', handoverId), {
+    description: trimmedDescription,
+    updatedAt: new Date().toISOString()
+  });
+}
+
+export async function deleteTeamHandover(handoverId: string): Promise<void> {
+  if (!handoverId) throw new Error('A handover record is required.');
+  await deleteDoc(doc(db, 'team_handovers', handoverId));
 }
