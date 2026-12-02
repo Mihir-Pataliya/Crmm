@@ -29,6 +29,7 @@ import ColdCallingHub from './pages/ColdCallingHub';
 import RateQuoting from './pages/LiveQuotingWithHistory';
 import OneWorldBookingPage from './pages/OneWorldBookingPage';
 import SavedQuotes from './pages/SavedQuotes';
+import MarginCalculator from './pages/MarginCalculator';
 import TeamManagement from './pages/TeamManagement';
 import Escalations from './pages/Escalations';
 import Recruitment from './pages/Recruitment';
@@ -131,6 +132,11 @@ function App() {
                     <Route path="saved-quotes" element={
                       <ProtectedRoute allowedRoles={['admin', 'team_lead', 'sales_rep', 'support_agent', 'viewer']}>
                         <SavedQuotes />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="margin-calculator" element={
+                      <ProtectedRoute allowedRoles={['admin', 'it_admin', 'team_lead', 'sales_rep', 'support_agent']}>
+                        <MarginCalculator />
                       </ProtectedRoute>
                     } />
                     <Route path="jobs" element={
