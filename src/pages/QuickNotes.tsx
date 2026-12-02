@@ -373,11 +373,10 @@ export default function QuickNotes() {
             return (
               <article
                 key={note.id}
-                className={`group flex flex-col justify-between rounded-2xl border p-5 shadow-sm transition ${
-                  note.pinned
+                className={`group flex flex-col justify-between rounded-2xl border p-5 shadow-sm transition ${note.pinned
                     ? 'border-amber-200 bg-amber-50/35 hover:border-amber-300'
                     : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
+                  }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -397,11 +396,10 @@ export default function QuickNotes() {
                         onClick={() => void handleTogglePin(note)}
                         aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
                         title={note.pinned ? 'Unpin note' : 'Pin note'}
-                        className={`rounded-lg p-2 transition disabled:opacity-50 ${
-                          note.pinned
+                        className={`rounded-lg p-2 transition disabled:opacity-50 ${note.pinned
                             ? 'bg-amber-100/80 text-amber-700 hover:bg-amber-200/80'
                             : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
-                        }`}
+                          }`}
                       >
                         {note.pinned ? <PinOff size={15} /> : <Pin size={15} />}
                       </button>
@@ -493,7 +491,7 @@ export default function QuickNotes() {
               </label>
 
               <label className="block text-sm font-bold text-slate-700">
-                Description
+                Notes
                 <textarea
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
@@ -600,15 +598,13 @@ function FilterButton({
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black transition sm:text-sm ${
-        active ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-      }`}
+      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black transition sm:text-sm ${active ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+        }`}
     >
       {children}
       <span
-        className={`rounded-full px-1.5 py-0.5 text-[10px] ${
-          active ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200 text-slate-600'
-        }`}
+        className={`rounded-full px-1.5 py-0.5 text-[10px] ${active ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200 text-slate-600'
+          }`}
       >
         {count}
       </span>

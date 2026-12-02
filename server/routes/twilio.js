@@ -4571,12 +4571,26 @@ function getWorksheetCollection(res) {
 
 router.post("/worksheet", requireFirebaseAuth, async (req, res) => {
   try {
-    const { TaskName, WorkDate } = req.body || {};
+    const { TaskName, WorkDescription, WorkDate } = req.body || {};
 
-    if (!TaskName?.trim() || !WorkDate) {
+    if (
+      typeof TaskName !== "string" ||
+      !TaskName.trim() ||
+      typeof WorkDescription !== "string" ||
+      !WorkDescription.trim() ||
+      typeof WorkDate !== "string" ||
+      !WorkDate
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Task name and work date are required"
+        message: "Task name, work description, and work date are required"
+      });
+    }
+
+    if (TaskName.trim().length > 100 || WorkDescription.trim().length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: "Task name must be 100 characters or fewer and work description must be 500 characters or fewer"
       });
     }
 
@@ -4602,10 +4616,11 @@ router.post("/worksheet", requireFirebaseAuth, async (req, res) => {
     const workData = {
       employeeName,
       TaskName: TaskName.trim(),
+      WorkDescription: WorkDescription.trim(),
       WorkDate,
       VerifyDate: null,
       VerifyStatus: "Pending",
-      Status: "Pending",
+      Status: "Not Started",
       userId: req.uid,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp()
@@ -4752,7 +4767,7 @@ router.patch(
       const { Status } = req.body || {};
 
       const allowedStatuses = [
-        "Pending",
+        "Not Started",
         "In Progress",
         "Completed"
       ];
