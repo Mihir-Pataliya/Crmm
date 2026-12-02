@@ -71,6 +71,7 @@ const NAV_GROUPS: { label: string | null; items: MNavEntry[] }[] = [
     label: 'Money',
     items: [
       { name: 'Profit Center', icon: DollarSign, path: '/profit', roles: M_ALL },
+      { name: 'Margin Calculator', icon: Calculator, path: '/margin-calculator', roles: ['admin', 'it_admin', 'team_lead', 'sales_rep', 'support_agent'] },
       { name: 'Apps & Integrations', icon: Grid, path: '/integrations', roles: M_ALL },
     ],
   },

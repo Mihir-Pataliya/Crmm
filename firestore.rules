@@ -191,6 +191,9 @@ service cloud.firestore {
         request.resource.data.userId == resource.data.userId;
       allow delete: if isAuth() && resource.data.userId == request.auth.uid;
     }
+    match /margin_calculations/{calculationId} {
+      allow read, create, update, delete: if isAuth();
+    }
     match /webrtc_calls/{docId} { 
       allow read, write: if isAuth();
     }

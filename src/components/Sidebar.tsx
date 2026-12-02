@@ -63,6 +63,7 @@ const GROUPS: { label: string | null; items: NavEntry[] }[] = [
     label: 'Money',
     items: [
       { name: 'Profit Center', icon: DollarSign, path: '/profit',       roles: ALL_ROLES },
+      { name: 'Margin Calculator', icon: Calculator, path: '/margin-calculator', roles: ['admin', 'it_admin', 'team_lead', 'sales_rep', 'support_agent'] },
       { name: 'Marketplace',   icon: Grid,       path: '/integrations', roles: ALL_ROLES },
     ],
   },
