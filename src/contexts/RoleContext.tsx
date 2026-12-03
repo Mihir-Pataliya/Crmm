@@ -6,7 +6,7 @@ import { useAuth } from './AuthContext';
 import { TEAM_CONFIG } from '../config/teamConfig';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-export type UserRole = 'admin' | 'team_lead' | 'sales_rep' | 'support_agent' | 'viewer' | 'it_admin';
+export type UserRole = 'admin' | 'it_admin' | 'team_lead' | 'sales_rep' | 'support_agent' | 'viewer' | 'customer';
 
 export interface TeamMember {
   uid: string;
@@ -77,6 +77,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const initialRole = resolveInstantRole(user?.email);
   const [role, setRole] = useState<UserRole | null>(user ? initialRole : null);
   const [loading, setLoading] = useState(false);
+  const [resolvedUserId, setResolvedUserId] = useState<string | null>(null);
   const [myTeamMemberIds, setMyTeamMemberIds] = useState<string[]>(() => {
     if (!user) return [];
     if (initialRole === 'admin' || initialRole === 'it_admin') {
@@ -96,13 +97,14 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       setMyTeamMemberIds([]);
       setTeamMembers([]);
+      setResolvedUserId(null);
       return;
     }
 
     // Set static role immediately
     const immediateRole = resolveInstantRole(user.email);
     setRole(immediateRole);
-    setLoading(false);
+    setLoading(true);
 
     if (user.email) {
       try {
@@ -119,6 +121,15 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       );
 
       try {
+        const tokenResult = await Promise.race([
+          user.getIdTokenResult(),
+          timeoutPromise,
+        ]).catch(() => null);
+        const tokenRole = tokenResult?.claims.role;
+        if (tokenRole === 'customer') {
+          setRole('customer');
+        }
+
         // 1. Read user profile from Firestore with strict timeout
         const userDocRef = doc(db, 'users', user.uid);
         const userSnap = await Promise.race([
@@ -126,7 +137,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
           timeoutPromise
         ]).catch(() => null);
 
-        let myRole: UserRole = immediateRole;
+        let myRole: UserRole = tokenRole === 'customer' ? 'customer' : immediateRole;
 
         if (userSnap && userSnap.exists && userSnap.exists()) {
           const data = userSnap.data();
@@ -173,7 +184,9 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         ]).catch(() => null);
 
         if (usersSnap && usersSnap.docs && usersSnap.docs.length > 0 && !isCancelled) {
-          const fetchedMembers = usersSnap.docs.map(d => ({ uid: d.id, ...d.data() } as TeamMember));
+          const fetchedMembers = usersSnap.docs
+            .filter((member) => member.data().role !== 'customer')
+            .map(d => ({ uid: d.id, ...d.data() } as TeamMember));
           setTeamMembers(fetchedMembers);
 
           if (myRole === 'admin' || myRole === 'it_admin') {
@@ -196,6 +209,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       } finally {
         if (!isCancelled) {
           setLoading(false);
+          setResolvedUserId(user.uid);
         }
       }
     };
@@ -217,7 +231,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
 
   return (
     <RoleContext.Provider value={{
-      role, loading,
+      role, loading: loading || (!!user && resolvedUserId !== user.uid),
       isAdmin, isTeamLead, isSalesRep, isSupportAgent, isViewer, isITAdmin,
       canSeeAllData, myTeamMemberIds, myTeamLeadId, teamMembers, refreshRole,
     }}>

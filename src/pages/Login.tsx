@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useRole } from '../contexts/RoleContext';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Zap, Mail, Lock, Eye, EyeOff, Loader2,
   AlertCircle, CheckCircle2, User, ArrowRight, Building2, Phone, Truck
@@ -21,6 +22,7 @@ function getDomainStatus(email: string): 'empty' | 'valid' | 'invalid' {
 
 export default function Login() {
   const { user, loading: authLoading, loginWithEmail, signupWithEmail } = useAuth();
+  const { role, loading: roleLoading } = useRole();
   const navigate = useNavigate();
 
   const [mode, setMode]         = useState<Mode>('login');
@@ -35,10 +37,8 @@ export default function Login() {
 
   // Automatically redirect if already authenticated
   useEffect(() => {
-    if (!authLoading && user) {
-      navigate('/', { replace: true });
-    }
-  }, [user, authLoading, navigate]);
+    if (!authLoading && !roleLoading && user && role !== 'customer') navigate('/', { replace: true });
+  }, [user, role, authLoading, roleLoading, navigate]);
 
   const domainStatus = getDomainStatus(email);
 
@@ -364,6 +364,12 @@ export default function Login() {
                 </p>
               </div>
             </div>
+            <p className="mt-5 text-center text-xs text-gray-500">
+              Customer?{' '}
+              <Link to="/customer/login" className="font-bold text-orange-400 hover:text-orange-300">
+                Sign in to the Customer Portal
+              </Link>
+            </p>
           </div>
 
           <p className="text-center text-[11px] text-gray-600 mt-6">

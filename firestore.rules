@@ -3,7 +3,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function isAuth() {
-      return request.auth != null;
+      return request.auth != null &&
+        (!exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
+         getRole() != 'customer');
     }
 
     function getRole() {
@@ -41,20 +43,167 @@ service cloud.firestore {
 
     // ─── Users / Team Members ───────────────────────────────────────
     match /users/{userId} {
-      allow read:   if isAuth();
+      allow read:   if (request.auth != null && request.auth.uid == userId) || isAuth();
       allow create: if isAuth() && (
         isElevated() || 
         (request.auth.uid == userId && (
           request.auth.token.email in ['admin@humefreight.com.au', 'vishwakarmaankur128@gmail.com'] ||
-          (!('role' in request.resource.data) || !request.resource.data.role.matches('^(admin|it_admin)$'))
+          (!('role' in request.resource.data) ||
+            !request.resource.data.role.matches('^(admin|it_admin|customer)$'))
         ))
       );
       allow update: if isAuth() && (
         isElevated() || 
         (request.auth.uid == userId && 
-         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'teamLeadId', 'assignedNumber', 'email', 'permissions']) &&
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+           'role', 'teamLeadId', 'assignedNumber', 'email', 'permissions',
+           'customerId', 'customerDocId'
+         ]) &&
          (!('role' in request.resource.data) || request.resource.data.role == resource.data.role))
       );
+      allow delete: if isElevated();
+    }
+
+    // Customer accounts are an admin-managed resource, not employee-owned data.
+    match /customers/{customerDocId} {
+      function validCustomer() {
+        return request.resource.data.keys().hasOnly([
+            'customerId', 'customerName', 'email', 'phone', 'companyName',
+            'status', 'authUid', 'createdAt', 'updatedAt'
+          ]) &&
+          request.resource.data.keys().hasAll([
+            'customerId', 'customerName', 'email', 'phone', 'companyName',
+            'status', 'createdAt', 'updatedAt'
+          ]) &&
+          request.resource.data.customerId is string &&
+          request.resource.data.customerId.size() > 0 &&
+          request.resource.data.customerName is string &&
+          request.resource.data.customerName.size() > 0 &&
+          request.resource.data.customerName.size() <= 150 &&
+          request.resource.data.email is string &&
+          request.resource.data.email.size() > 0 &&
+          request.resource.data.email.size() <= 254 &&
+          request.resource.data.phone is string &&
+          request.resource.data.phone.size() > 0 &&
+          request.resource.data.phone.size() <= 50 &&
+          request.resource.data.companyName is string &&
+          request.resource.data.companyName.size() <= 150 &&
+          request.resource.data.status in ['active', 'inactive'] &&
+          (!request.resource.data.keys().hasAny(['authUid']) ||
+            (request.resource.data.authUid is string && request.resource.data.authUid.size() > 0)) &&
+          request.resource.data.createdAt is timestamp &&
+          request.resource.data.updatedAt is timestamp;
+      }
+
+      allow read: if isElevated();
+      allow create: if isElevated() && validCustomer();
+      allow update: if isElevated() &&
+        resource.data.customerId == request.resource.data.customerId &&
+        resource.data.createdAt == request.resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'customerName', 'email', 'phone', 'companyName', 'status', 'authUid', 'updatedAt'
+        ]) &&
+        validCustomer();
+      allow delete: if isElevated();
+    }
+
+    match /customer_margin_settings/{customerId} {
+      function validCustomerMarginSettings() {
+        return request.resource.data.keys().hasOnly(['customerId', 'services', 'updatedAt']) &&
+          request.resource.data.keys().hasAll(['customerId', 'services', 'updatedAt']) &&
+          request.resource.data.customerId == customerId &&
+          request.resource.data.services is map &&
+          request.resource.data.updatedAt is timestamp;
+      }
+
+      allow read: if isElevated();
+      allow create: if isElevated() && validCustomerMarginSettings();
+      allow update: if isElevated() &&
+        resource.data.customerId == customerId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['services', 'updatedAt']) &&
+        validCustomerMarginSettings();
+      allow delete: if isElevated() && resource.data.customerId == customerId;
+    }
+
+    match /carrier_service_catalog/{serviceDocId} {
+      function validCarrierService() {
+        return request.resource.data.keys().hasOnly([
+            'providerId', 'providerName', 'carrierId', 'carrierName', 'serviceId', 'serviceName',
+            'identityMethod', 'identityStatus', 'ambiguityReason', 'discoveryStatus',
+            'firstDiscoveredAt', 'lastSuccessfulDiscoveryAt', 'discoveredRoutes', 'updatedAt'
+          ]) &&
+          request.resource.data.keys().hasAll([
+            'providerId', 'providerName', 'carrierId', 'carrierName', 'serviceId', 'serviceName',
+            'identityMethod', 'identityStatus', 'discoveryStatus', 'firstDiscoveredAt',
+            'lastSuccessfulDiscoveryAt', 'discoveredRoutes', 'updatedAt'
+          ]) &&
+          request.resource.data.providerId is string &&
+          request.resource.data.providerId.size() > 0 &&
+          request.resource.data.providerName is string &&
+          request.resource.data.providerName.size() > 0 &&
+          request.resource.data.carrierId is string &&
+          request.resource.data.carrierId.size() > 0 &&
+          request.resource.data.carrierName is string &&
+          request.resource.data.carrierName.size() > 0 &&
+          request.resource.data.serviceId is string &&
+          request.resource.data.serviceId.size() > 0 &&
+          request.resource.data.serviceName is string &&
+          request.resource.data.serviceName.size() > 0 &&
+          request.resource.data.identityMethod in ['upstream_ids', 'name_composite', 'legacy_name_composite'] &&
+          request.resource.data.identityStatus in ['identified', 'ambiguous'] &&
+          request.resource.data.discoveryStatus in ['discovered', 'review_required'] &&
+          request.resource.data.firstDiscoveredAt is string &&
+          request.resource.data.lastSuccessfulDiscoveryAt is string &&
+          request.resource.data.discoveredRoutes is list &&
+          (!request.resource.data.keys().hasAny(['ambiguityReason']) ||
+            request.resource.data.ambiguityReason is string) &&
+          request.resource.data.updatedAt is timestamp;
+      }
+
+      allow read: if isAuth();
+      allow create: if isElevated() && validCarrierService();
+      allow update: if isElevated() &&
+        resource.data.providerId == request.resource.data.providerId &&
+        resource.data.providerName == request.resource.data.providerName &&
+        resource.data.carrierId == request.resource.data.carrierId &&
+        resource.data.carrierName == request.resource.data.carrierName &&
+        resource.data.serviceId == request.resource.data.serviceId &&
+        resource.data.serviceName == request.resource.data.serviceName &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'identityMethod', 'identityStatus', 'ambiguityReason', 'discoveryStatus',
+          'firstDiscoveredAt', 'lastSuccessfulDiscoveryAt', 'discoveredRoutes', 'updatedAt'
+        ]) &&
+        validCarrierService();
+      allow delete: if isElevated();
+    }
+
+    match /carrier_service_discoveries/{discoveryId} {
+      function validCarrierServiceDiscovery() {
+        return request.resource.data.keys().hasOnly([
+            'sourceSearchId', 'sourceUserId', 'discoveredBy', 'serviceKey',
+            'providerId', 'carrierId', 'serviceId', 'route', 'discoveredAt', 'updatedAt'
+          ]) &&
+          request.resource.data.keys().hasAll([
+            'sourceSearchId', 'sourceUserId', 'discoveredBy', 'serviceKey',
+            'providerId', 'carrierId', 'serviceId', 'route', 'discoveredAt', 'updatedAt'
+          ]) &&
+          request.resource.data.sourceSearchId is string &&
+          request.resource.data.sourceUserId is string &&
+          request.resource.data.discoveredBy is string &&
+          request.resource.data.serviceKey is string &&
+          request.resource.data.providerId is string &&
+          request.resource.data.carrierId is string &&
+          request.resource.data.serviceId is string &&
+          request.resource.data.route is map &&
+          request.resource.data.discoveredAt is string &&
+          request.resource.data.updatedAt is timestamp;
+      }
+
+      allow read: if isElevated();
+      allow create: if isElevated() && validCarrierServiceDiscovery();
+      allow update: if isElevated() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt']) &&
+        validCarrierServiceDiscovery();
       allow delete: if isElevated();
     }
 
@@ -184,12 +333,35 @@ service cloud.firestore {
       allow delete: if isElevated();
     }
     match /live_quote_searches/{searchId} {
-      allow read: if isAuth() && resource.data.userId == request.auth.uid;
+      allow read: if isElevated() ||
+        (isAuth() && resource.data.userId == request.auth.uid);
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
       allow update: if isAuth() &&
         resource.data.userId == request.auth.uid &&
         request.resource.data.userId == resource.data.userId;
       allow delete: if isAuth() && resource.data.userId == request.auth.uid;
+    }
+    match /customer_quote_requests/{requestId} {
+      allow read: if isElevated() ||
+        (request.auth != null &&
+         getRole() == 'customer' &&
+         resource.data.userId == request.auth.uid);
+      allow create: if false;
+      allow update: if isElevated() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'adminNotes', 'updatedAt'
+        ]) &&
+        request.resource.data.status in [
+          'pending', 'confirmed', 'rejected', 'completed',
+          'new', 'reviewing', 'responded', 'closed'
+        ] &&
+        request.resource.data.adminNotes is string &&
+        request.resource.data.adminNotes.size() <= 2000 &&
+        request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
+    match /customer_quote_tokens/{tokenId} {
+      allow read, write: if false;
     }
     match /margin_calculations/{calculationId} {
       allow read, create, update, delete: if isAuth();

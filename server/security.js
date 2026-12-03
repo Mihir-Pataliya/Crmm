@@ -75,6 +75,21 @@ export function checkUserAdmin(req, rosterEntry) {
 let adminTokenWarned = false;
 let adminRoleWarned = false;
 
+async function lookupUserRole(uid) {
+  try {
+    if (!initialized) throw new Error('Firebase Admin unavailable');
+    const userDoc = await admin.firestore().collection('users').doc(uid).get();
+    return userDoc.exists ? userDoc.data().role || '' : '';
+  } catch (adminErr) {
+    if (!adminRoleWarned) {
+      adminRoleWarned = true;
+      console.warn('[Security] Customer-role lookup unavailable, using REST fallback:', adminErr.message);
+    }
+    const fields = await getDocument('users', uid);
+    return fromFirestoreValue(fields?.role) || '';
+  }
+}
+
 // Middleware to verify Firebase ID Token
 async function requireFirebaseAuth(req, res, next) {
   // EventSource and <audio> elements cannot send Authorization headers. Allow a
@@ -127,6 +142,25 @@ async function requireFirebaseAuth(req, res, next) {
     }
     req.uid = decodedToken.uid;
     req.user = decodedToken;
+
+    const requestPath = String(req.originalUrl || req.url || '').split('?')[0];
+    const isCustomerPortalRequest =
+      requestPath === '/api/customer' ||
+      requestPath.startsWith('/api/customer/');
+    if (!isCustomerPortalRequest) {
+      if (decodedToken.role === 'customer') {
+        return res.status(403).json({ error: 'Customer accounts must use the customer portal.' });
+      }
+      try {
+        if (await lookupUserRole(req.uid) === 'customer') {
+          return res.status(403).json({ error: 'Customer accounts must use the customer portal.' });
+        }
+      } catch (roleErr) {
+        console.error('[Security] Customer-role authorization failed:', roleErr.message);
+        return res.status(503).json({ error: 'Unable to verify your account access.' });
+      }
+    }
+
     next();
   } catch (err) {
     console.error('[Security] Failed to verify Firebase ID token:', err.message);

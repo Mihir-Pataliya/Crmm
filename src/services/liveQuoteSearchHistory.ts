@@ -175,7 +175,7 @@ export function extractQuotesFromResponse(responseData: unknown): SearchHistoryQ
 
     const carrier = str(q.provider ?? q.carrier ?? q.carrierName ?? portalFallback) || 'Carrier';
     const portal = str(q.portal ?? portalFallback ?? carrier);
-    const service = str(q.serviceName ?? q.service ?? q.carrierServiceName ?? q.ServiceName) || 'Standard';
+    const service = str(q.serviceName ?? q.service ?? q.carrierServiceName ?? q.ServiceName);
     const transit = str(q.transit ?? q.transitTime ?? q.eta ?? q.EstimatedDelivery ?? q.deliveryDays);
 
     normalized.push({

@@ -18,6 +18,7 @@ const ROLE_META: Record<UserRole, { label: string; icon: React.ElementType; colo
   support_agent: { label: 'Support Agent',  icon: Headphones,  color: 'text-green-600',   bg: 'bg-green-50 border-green-200' },
   viewer:        { label: 'Viewer',         icon: Eye,         color: 'text-gray-600',    bg: 'bg-gray-50 border-gray-200' },
   it_admin:      { label: 'IT Admin',       icon: Server,      color: 'text-indigo-600',  bg: 'bg-indigo-50 border-indigo-200' },
+  customer:      { label: 'Customer Portal', icon: UserPlus,   color: 'text-slate-600',   bg: 'bg-slate-50 border-slate-200' },
 };
 
 export default function TeamManagement() {
@@ -32,7 +33,9 @@ export default function TeamManagement() {
   // Live-subscribe to users collection
   useEffect(() => {
     const unsubscribe = onSnapshot(query(collection(db, 'users'), limit(100)), snap => {
-      const members = snap.docs.map(d => ({ uid: d.id, ...d.data() } as TeamMember));
+      const members = snap.docs
+        .filter((userDoc) => userDoc.data().role !== 'customer')
+        .map(d => ({ uid: d.id, ...d.data() } as TeamMember));
       setAllMembers(members);
     });
     return () => unsubscribe();
