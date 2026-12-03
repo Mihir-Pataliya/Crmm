@@ -26,6 +26,31 @@ The deployed production configuration continues to use `growthcrm-xyz2026`.
 The Firebase CLI project alias defaults to the local demo project; use
 `--project growthcrm-xyz2026` explicitly for production Firebase deployments.
 
+## Customer portal
+
+Admin and IT Admin users create customer records and Firebase Authentication
+accounts together in Customer Management by entering the customer's name,
+email, phone number, and password. Passwords are sent only to Firebase
+Authentication and are never stored in Firestore. Customer login is available
+at `/customer/login`, with the protected portal at `/customer/dashboard`.
+Only Admin-created customer profiles bound to an active customer record can
+use the portal. Admins can activate or deactivate accounts and set a new
+password directly; there are no customer invitations, setup emails, or public
+customer registration.
+
+The portal embeds the existing Live Quoting shipment form and sends quote
+searches through the authenticated `/api/customer/freight/quote` route. The
+backend applies that customer's configured carrier/service margins and returns
+only customer selling prices. Services without a saved margin are omitted.
+Quote selections create requests in `customer_quote_requests` for Admin and
+IT Admin follow-up; they do not book or dispatch freight. Internal quote and
+booking routes reject customer-role accounts, and quote pricing tokens are
+server-only.
+
+Customer account provisioning requires Firebase Admin Auth and Firestore on
+the backend. Deploy the updated `firestore.rules` with the application so
+customer data and quote-request access use the matching role restrictions.
+
 ## One World Courier booking validation
 
 The local One World Test Mode runs the same `buildRealBookingPayload` function

@@ -4,6 +4,7 @@ import { useRole, type UserRole } from '../contexts/RoleContext';
 import { toast } from '../lib/toast';
 import { useEffect, useState } from 'react';
 import GodLevelLoader from './GodLevelLoader';
+import { canAccessInternalCRM } from '../lib/customerManagement';
 
 interface Props {
   children: React.ReactNode;
@@ -34,7 +35,9 @@ export default function ProtectedRoute({ children, allowedRoles }: Props) {
       setForcedReady(true);
       try {
         sessionStorage.setItem('crm_initial_boot_done', 'true');
-      } catch {}
+      } catch {
+        // Session storage can be unavailable in restricted browser contexts.
+      }
     }, 2500);
 
     return () => clearTimeout(bootTimer);
@@ -54,8 +57,20 @@ export default function ProtectedRoute({ children, allowedRoles }: Props) {
     return <GodLevelLoader />;
   }
 
+  if (user && roleLoading) {
+    return <GodLevelLoader />;
+  }
+
   // Not logged in -> send to login page
   if (!user && !authLoading) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user && role === 'customer') {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user && role && !canAccessInternalCRM(role)) {
     return <Navigate to="/login" replace />;
   }
 

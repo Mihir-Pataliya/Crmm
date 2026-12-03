@@ -70,6 +70,10 @@ const GROUPS: { label: string | null; items: NavEntry[] }[] = [
 ];
 
 const ADMIN = [
+  { name: 'Customer Management', icon: Users, path: '/customers' },
+  { name: 'Customer Quotes', icon: FileCheck, path: '/customer-quote-requests' },
+  { name: 'Customer Margins', icon: Calculator, path: '/customer-margins' },
+  { name: 'Carrier & Service Master', icon: Building2, path: '/carrier-service-master' },
   { name: 'Employee Tasks', icon: ClipboardList, path: '/employee-tasks' },
   { name: 'Escalations',      icon: AlertTriangle, path: '/escalations' },
   { name: 'Activity Monitor', icon: Activity,      path: '/activity' },

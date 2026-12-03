@@ -34,6 +34,10 @@ import leadsRouter from './routes/leads.js';
 import contactsRouter from './routes/contacts.js';
 import oneWorldBookingRouter from './routes/oneWorldBooking.js';
 import employeeTasksRouter from './routes/employeeTasks.js';
+import customerPortalRouter, {
+  customerAccountRouter,
+  requireCustomerManager
+} from './routes/customerPortal.js';
 
 installOneWorldFetchGuard();
 
@@ -173,7 +177,9 @@ app.use(express.urlencoded({ extended: true, verify: saveRawBody }));
 app.use('/api', proxiesRouter);
 
 app.use('/api/admin', adminRouter);
-app.use('/api/v3/booking', oneWorldBookingRouter);
+app.use('/api/customer', requireFirebaseAuth, customerPortalRouter);
+app.use('/api/customer-accounts', requireFirebaseAuth, requireCustomerManager, customerAccountRouter);
+app.use('/api/v3/booking', requireFirebaseAuth, oneWorldBookingRouter);
 app.use('/api/employee-tasks', employeeTasksRouter);
 app.use('/api/freight', requireFirebaseAuth, freightQuoteRouter);
 

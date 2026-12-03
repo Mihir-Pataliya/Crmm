@@ -7,6 +7,7 @@ import {
   mergeSearchSnapshotRecords,
   type LiveQuoteSearchRecord
 } from '../src/services/liveQuoteSearchHistory';
+import { extractCarrierServiceCatalog } from '../src/lib/customerCarrierMargins';
 
 describe('liveQuoteSearchHistory', () => {
   it('extracts pickup, delivery, freight type, and items from quoting payloads', () => {
@@ -57,6 +58,16 @@ describe('liveQuoteSearchHistory', () => {
     expect(quotes[0].priceEx).toBe(145.5);
     expect(quotes[0].priceInc).toBe(160.05);
     expect(quotes[0].transit).toBe('2-3 days');
+  });
+
+  it('does not invent a Standard service when the quote response has no service name', () => {
+    const quotes = extractQuotesFromResponse({
+      portal: 'apex',
+      quotes: [{ providerKey: 'apex', provider: 'Apex Transport', priceInc: 110 }],
+    });
+
+    expect(quotes[0].service).toBe('');
+    expect(extractCarrierServiceCatalog([{ quotes }])).toEqual([]);
   });
 
   it('merges parallel carrier responses and sorts snapshots by price', () => {

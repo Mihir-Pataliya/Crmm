@@ -5,6 +5,7 @@ import { DialerProvider } from './contexts/DialerContext';
 import { ErrorProvider } from './contexts/ErrorContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
+import CustomerProtectedRoute from './components/CustomerProtectedRoute';
 import RequireProfileCompletion from './components/RequireProfileCompletion';
 import MainLayout from './layouts/MainLayout';
 import Login from './pages/Login';
@@ -43,6 +44,14 @@ import EmployeeTasksAdmin from './pages/EmployeeTasksAdmin';
 import MyTasks from './pages/MyTasks';
 import TeamHandover from './pages/TeamHandover';
 import QuickNotes from './pages/QuickNotes';
+import CustomerManagement from './pages/CustomerManagement';
+import CustomerMarginSettings from './pages/CustomerMarginSettings';
+import CarrierServiceMaster from './pages/CarrierServiceMaster';
+import CustomerLogin from './pages/CustomerLogin';
+import CustomerPortal from './pages/CustomerPortal';
+import CustomerBookingDetails from './pages/CustomerBookingDetails';
+import CustomerQuoteRequests from './pages/CustomerQuoteRequests';
+import { CUSTOMER_MANAGER_ROLES } from './lib/customerManagement';
 import { RoleProvider } from './contexts/RoleContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 
@@ -85,6 +94,19 @@ function App() {
                 <Routes>
                   {/* Public routes */}
                   <Route path="/login"  element={<Login />} />
+                  <Route path="/customer/login" element={<CustomerLogin />} />
+                  <Route path="/customer/dashboard" element={
+                    <CustomerProtectedRoute>
+                      <CustomerPortal />
+                    </CustomerProtectedRoute>
+                  } />
+                  <Route path="/customer/booking/:quoteId" element={
+                    <CustomerProtectedRoute>
+                      <CustomerBookingDetails />
+                    </CustomerProtectedRoute>
+                  } />
+                  <Route path="/customer-login" element={<Navigate to="/customer/login" replace />} />
+                  <Route path="/customer-portal" element={<Navigate to="/customer/dashboard" replace />} />
                   {/* /signup is disabled — invite-only CRM */}
                   <Route path="/signup" element={<Navigate to="/login" replace />} />
                   <Route path="/one-world-booking" element={
@@ -176,6 +198,26 @@ function App() {
 
                     <Route path="profit"     element={<ProfitCenter />} />
                     <Route path="profit/:agentId" element={<AgentProfitProfile />} />
+                    <Route path="customers" element={
+                      <ProtectedRoute allowedRoles={CUSTOMER_MANAGER_ROLES}>
+                        <CustomerManagement />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="customer-quote-requests" element={
+                      <ProtectedRoute allowedRoles={CUSTOMER_MANAGER_ROLES}>
+                        <CustomerQuoteRequests />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="customer-margins" element={
+                      <ProtectedRoute allowedRoles={CUSTOMER_MANAGER_ROLES}>
+                        <CustomerMarginSettings />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="carrier-service-master" element={
+                      <ProtectedRoute allowedRoles={CUSTOMER_MANAGER_ROLES}>
+                        <CarrierServiceMaster />
+                      </ProtectedRoute>
+                    } />
 
                     {/* New Team Portal Routes */}
                     <Route path="team"         element={
